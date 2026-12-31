@@ -1,0 +1,26 @@
+name: Sync upstream
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          UPSTREAM=$(gh api repos/${{ github.repository }} --jq '.parent.clone_url')
+          echo "Upstream: $UPSTREAM"
+          git remote add upstream "$UPSTREAM"
+          git fetch upstream
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git merge upstream/${{ github.event.repository.default_branch }} --no-edit || git merge --abort
+          git push
